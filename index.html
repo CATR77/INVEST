@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CTR — Monitor de Portafolio</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-sec: #f5f5f3;
+    --bg-ter: #efefec;
+    --text: #1a1a18;
+    --text-sec: #6b6b67;
+    --border: rgba(0,0,0,0.12);
+    --border-sec: rgba(0,0,0,0.25);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --blue: #378ADD;
+    --green: #639922;
+    --green-bg: #EAF3DE;
+    --green-text: #173404;
+    --amber: #BA7517;
+    --amber-bg: #FAEEDA;
+    --amber-text: #633806;
+    --red: #E24B4A;
+    --red-bg: #FCEBEB;
+    --red-text: #501313;
+    --teal: #1D9E75;
+    --coral: #D85A30;
+    --purple: #7F77DD;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg-sec: #252523;
+      --bg-ter: #2e2e2b;
+      --text: #f0f0ec;
+      --text-sec: #9a9a94;
+      --border: rgba(255,255,255,0.1);
+      --border-sec: rgba(255,255,255,0.22);
+      --green-bg: #173404;
+      --green-text: #C0DD97;
+      --amber-bg: #412402;
+      --amber-text: #FAC775;
+      --red-bg: #501313;
+      --red-text: #F7C1C1;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: var(--bg-ter);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 2rem;
+  }
+
+  header h1 {
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  header p {
+    font-size: 14px;
+    color: var(--text-sec);
+    margin-top: 4px;
+  }
+
+  .card {
+    background: var(--bg);
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-sec);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 1rem;
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .sp-input {
+    font-size: 28px;
+    font-weight: 500;
+    width: 180px;
+    border: 0.5px solid var(--border-sec);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    background: var(--bg-sec);
+    color: var(--text);
+    -moz-appearance: textfield;
+  }
+
+  .sp-input::-webkit-outer-spin-button,
+  .sp-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .sp-input:focus {
+    outline: none;
+    border-color: var(--blue);
+  }
+
+  .btn {
+    padding: 10px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border-sec);
+    background: var(--text);
+    color: var(--bg);
+    transition: opacity 0.15s;
+  }
+
+  .btn:hover { opacity: 0.85; }
+
+  .status-badge {
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 16px;
+    border-radius: 99px;
+    border: 0.5px solid var(--border);
+  }
+
+  .badge-wait { background: var(--bg-sec); color: var(--text-sec); }
+  .badge-ok { background: var(--green-bg); color: var(--green-text); }
+  .badge-warn { background: var(--amber-bg); color: var(--amber-text); }
+  .badge-danger { background: var(--red-bg); color: var(--red-text); }
+
+  .levels-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 1rem;
+  }
+
+  @media (max-width: 480px) {
+    .levels-grid { grid-template-columns: 1fr; }
+  }
+
+  .level-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    transition: border-color 0.3s;
+  }
+
+  .level-card.triggered { border-color: var(--red); border-width: 2px; }
+  .level-card.safe { border-color: var(--green); border-width: 2px; }
+
+  .level-label { font-size: 12px; color: var(--text-sec); margin-bottom: 6px; }
+  .level-number { font-size: 28px; font-weight: 500; color: var(--text); }
+  .level-sub { font-size: 12px; color: var(--text-sec); margin-top: 4px; line-height: 1.5; }
+  .level-dist { font-size: 13px; font-weight: 500; margin-top: 10px; }
+  .dist-ok { color: var(--green); }
+  .dist-hit { color: var(--red); }
+
+  .progress-track {
+    height: 4px;
+    background: var(--bg-sec);
+    border-radius: 2px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .alert-box {
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    border-left: 4px solid var(--border);
+    background: var(--bg-sec);
+    margin-bottom: 1rem;
+    transition: all 0.3s;
+  }
+
+  .alert-box.ok { background: var(--green-bg); border-left-color: var(--green); }
+  .alert-box.warn { background: var(--amber-bg); border-left-color: var(--amber); }
+  .alert-box.danger { background: var(--red-bg); border-left-color: var(--red); }
+
+  .alert-title { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+  .alert-box.ok .alert-title { color: var(--green-text); }
+  .alert-box.warn .alert-title { color: var(--amber-text); }
+  .alert-box.danger .alert-title { color: var(--red-text); }
+  .alert-text { font-size: 13px; line-height: 1.6; }
+  .alert-box.ok .alert-text { color: var(--green-text); opacity: 0.85; }
+  .alert-box.warn .alert-text { color: var(--amber-text); opacity: 0.85; }
+  .alert-box.danger .alert-text { color: var(--red-text); opacity: 0.85; }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-sec);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin: 1.5rem 0 0.75rem;
+  }
+
+  .tranche-list { background: var(--bg); border-radius: var(--radius); border: 0.5px solid var(--border); overflow: hidden; margin-bottom: 1rem; }
+
+  .tranche-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 1.25rem;
+    border-bottom: 0.5px solid var(--border);
+    gap: 12px;
+  }
+
+  .tranche-row:last-child { border-bottom: none; }
+  .tranche-row.done { opacity: 0.55; }
+
+  .tranche-left { display: flex; align-items: center; gap: 12px; }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .dot-done { background: var(--green); }
+  .dot-next { background: var(--amber); }
+  .dot-pending { background: var(--border-sec); }
+
+  .tranche-info {}
+  .tranche-date { font-size: 14px; color: var(--text); }
+  .tranche-note { font-size: 12px; color: var(--text-sec); margin-top: 2px; }
+  .tranche-amount { font-size: 15px; font-weight: 500; color: var(--text); flex-shrink: 0; }
+
+  .etf-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 1rem;
+  }
+
+  @media (max-width: 480px) {
+    .etf-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  .etf-card {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    text-align: center;
+  }
+
+  .etf-ticker { font-size: 11px; font-weight: 500; color: var(--text-sec); margin-bottom: 4px; }
+  .etf-pct { font-size: 20px; font-weight: 500; color: var(--text); }
+  .etf-bar { height: 3px; background: var(--bg-sec); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+  .etf-fill { height: 100%; border-radius: 2px; }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 1rem;
+  }
+
+  @media (max-width: 480px) {
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  .metric {
+    background: var(--bg-sec);
+    border-radius: var(--radius-sm);
+    padding: 1rem;
+  }
+
+  .metric-label { font-size: 12px; color: var(--text-sec); margin-bottom: 4px; }
+  .metric-value { font-size: 20px; font-weight: 500; color: var(--text); }
+  .metric-sub { font-size: 11px; color: var(--text-sec); margin-top: 2px; }
+
+  .timestamp { font-size: 12px; color: var(--text-sec); text-align: right; margin-top: 1.5rem; }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-sec);
+    margin-top: 2rem;
+    padding-bottom: 2rem;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>CTR — Monitor de Portafolio</h1>
+    <p>Plan de jubilación · XTB Europa · Horizonte 17 años</p>
+  </header>
+
+  <div class="card">
+    <div class="card-title">Precio actual del S&amp;P 500</div>
+    <div class="input-row">
+      <input type="number" class="sp-input" id="spInput" value="6500" placeholder="6500" />
+      <button class="btn" onclick="updateAll()">Actualizar</button>
+      <span class="status-badge badge-wait" id="statusBadge">—</span>
+    </div>
+    <p style="font-size: 12px; color: var(--text-sec); margin-top: 10px;">
+      Busca <strong>"S&P 500"</strong> en Google para ver el precio actual, luego escríbelo aquí y pulsa Actualizar.
+    </p>
+  </div>
+
+  <div class="levels-grid">
+    <div class="level-card" id="card1">
+      <div class="level-label">Alerta 1 — Adelanta Tramo 2</div>
+      <div class="level-number">6.300</div>
+      <div class="level-sub">Invierte $5.000 ese mismo día sin esperar al 30 abril</div>
+      <div class="level-dist" id="dist1">—</div>
+      <div class="progress-track"><div class="progress-fill" id="prog1" style="width:0%; background: var(--amber);"></div></div>
+    </div>
+    <div class="level-card" id="card2">
+      <div class="level-label">Alerta 2 — Adelanta Tramo 3</div>
+      <div class="level-number">6.000</div>
+      <div class="level-sub">Invierte $5.000 adicionales ese mismo día inmediatamente</div>
+      <div class="level-dist" id="dist2">—</div>
+      <div class="progress-track"><div class="progress-fill" id="prog2" style="width:0%; background: var(--red);"></div></div>
+    </div>
+  </div>
+
+  <div class="alert-box" id="alertBox">
+    <div class="alert-title" id="alertTitle">Introduce el precio del S&P 500</div>
+    <div class="alert-text" id="alertText">Escribe el precio actual arriba y pulsa Actualizar para saber si debes actuar hoy.</div>
+  </div>
+
+  <div class="section-title">Resumen del portafolio</div>
+  <div class="metrics-grid">
+    <div class="metric">
+      <div class="metric-label">Total en XTB</div>
+      <div class="metric-value">$7.660</div>
+      <div class="metric-sub">Valor actual</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Invertido</div>
+      <div class="metric-value">$7.783</div>
+      <div class="metric-sub">Capital aportado</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Pendiente</div>
+      <div class="metric-value">$10.000</div>
+      <div class="metric-sub">Tramos 2 y 3</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Objetivo 2042</div>
+      <div class="metric-value">$300K+</div>
+      <div class="metric-sub">Proyección 8% anual</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Pólizas Ecuador</div>
+      <div class="metric-value">$22.000</div>
+      <div class="metric-sub">Produbanco 5.20%</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Renta dpto.</div>
+      <div class="metric-value">$600</div>
+      <div class="metric-sub">Mensual — a XTB</div>
+    </div>
+  </div>
+
+  <div class="section-title">Distribución objetivo — cada tramo</div>
+  <div class="etf-grid">
+    <div class="etf-card">
+      <div class="etf-ticker">VUAA</div>
+      <div class="etf-pct" style="color: var(--blue);">35%</div>
+      <div class="etf-bar"><div class="etf-fill" style="width:35%; background: var(--blue);"></div></div>
+    </div>
+    <div class="etf-card">
+      <div class="etf-ticker">IWDA</div>
+      <div class="etf-pct" style="color: var(--teal);">30%</div>
+      <div class="etf-bar"><div class="etf-fill" style="width:30%; background: var(--teal);"></div></div>
+    </div>
+    <div class="etf-card">
+      <div class="etf-ticker">EIMI</div>
+      <div class="etf-pct" style="color: var(--coral);">15%</div>
+      <div class="etf-bar"><div class="etf-fill" style="width:15%; background: var(--coral);"></div></div>
+    </div>
+    <div class="etf-card">
+      <div class="etf-ticker">WSML</div>
+      <div class="etf-pct" style="color: var(--purple);">10%</div>
+      <div class="etf-bar"><div class="etf-fill" style="width:10%; background: var(--purple);"></div></div>
+    </div>
+    <div class="etf-card">
+      <div class="etf-ticker">IGLN</div>
+      <div class="etf-pct" style="color: var(--amber);">10%</div>
+      <div class="etf-bar"><div class="etf-fill" style="width:10%; background: var(--amber);"></div></div>
+    </div>
+  </div>
+
+  <div class="section-title">Calendario de tramos</div>
+  <div class="tranche-list">
+    <div class="tranche-row done">
+      <div class="tranche-left">
+        <div class="dot dot-done"></div>
+        <div class="tranche-info">
+          <div class="tranche-date">Tramo 1 — 26 marzo 2026</div>
+          <div class="tranche-note">Ejecutado en apertura ✓</div>
+        </div>
+      </div>
+      <div class="tranche-amount">$5.000</div>
+    </div>
+    <div class="tranche-row">
+      <div class="tranche-left">
+        <div class="dot dot-next"></div>
+        <div class="tranche-info">
+          <div class="tranche-date">Tramo 2 — 30 abril 2026</div>
+          <div class="tranche-note" id="t2note">Pendiente — o antes si S&P llega a 6.300</div>
+        </div>
+      </div>
+      <div class="tranche-amount">$5.000</div>
+    </div>
+    <div class="tranche-row">
+      <div class="tranche-left">
+        <div class="dot dot-pending"></div>
+        <div class="tranche-info">
+          <div class="tranche-date">Tramo 3 — 30 mayo 2026</div>
+          <div class="tranche-note">Pendiente — o antes si S&P llega a 6.000</div>
+        </div>
+      </div>
+      <div class="tranche-amount">$5.000</div>
+    </div>
+    <div class="tranche-row">
+      <div class="tranche-left">
+        <div class="dot dot-next"></div>
+        <div class="tranche-info">
+          <div class="tranche-date">MELI + PLTR — 31 marzo 2026</div>
+          <div class="tranche-note">Cierra posiciones especulativas</div>
+        </div>
+      </div>
+      <div class="tranche-amount">~$100</div>
+    </div>
+    <div class="tranche-row">
+      <div class="tranche-left">
+        <div class="dot dot-pending"></div>
+        <div class="tranche-info">
+          <div class="tranche-date">Liquidación Ecuador — Jul-Sep 2026</div>
+          <div class="tranche-note">$45.000 netos · DCA en 4 meses · $5K poliza + $30K XTB + $8K Trade Republic</div>
+        </div>
+      </div>
+      <div class="tranche-amount">$45.000</div>
+    </div>
+  </div>
+
+  <div class="section-title">Reglas irrenunciables</div>
+  <div class="card">
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <div style="display: flex; gap: 10px; align-items: flex-start;">
+        <span style="color: var(--green); font-weight: 500; flex-shrink: 0;">1.</span>
+        <span style="font-size: 14px; color: var(--text);">Aportación automática mensual sin mirar el mercado</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: flex-start;">
+        <span style="color: var(--green); font-weight: 500; flex-shrink: 0;">2.</span>
+        <span style="font-size: 14px; color: var(--text);">Nunca vender en caídas — las caídas son oportunidades de compra</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: flex-start;">
+        <span style="color: var(--green); font-weight: 500; flex-shrink: 0;">3.</span>
+        <span style="font-size: 14px; color: var(--text);">Revisar cartera 1 vez al año — no cada semana</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: flex-start;">
+        <span style="color: var(--green); font-weight: 500; flex-shrink: 0;">4.</span>
+        <span style="font-size: 14px; color: var(--text);">Nada apalancado en el core · especulativos máximo 10%</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: flex-start;">
+        <span style="color: var(--green); font-weight: 500; flex-shrink: 0;">5.</span>
+        <span style="font-size: 14px; color: var(--text);">Cuando venzan pólizas Ecuador, mover $3.000-$5.000 a XTB</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="timestamp" id="timestamp">Última actualización: —</div>
+
+  <footer>
+    Plan CTR · Jubilación 2042 · XTB Europa · Todos los ETFs UCITS acumulativos
+  </footer>
+
+</div>
+
+<script>
+function updateAll() {
+  var sp = parseFloat(document.getElementById('spInput').value);
+  if (isNaN(sp)) return;
+
+  var L1 = 6300, L2 = 6000;
+  var d1 = sp - L1, d2 = sp - L2;
+
+  var el1 = document.getElementById('dist1');
+  var el2 = document.getElementById('dist2');
+  var p1 = document.getElementById('prog1');
+  var p2 = document.getElementById('prog2');
+  var c1 = document.getElementById('card1');
+  var c2 = document.getElementById('card2');
+  var badge = document.getElementById('statusBadge');
+  var alertBox = document.getElementById('alertBox');
+  var alertTitle = document.getElementById('alertTitle');
+  var alertText = document.getElementById('alertText');
+  var ts = document.getElementById('timestamp');
+
+  var now = new Date();
+  ts.textContent = 'Última actualización: ' + now.toLocaleDateString('es-ES') + ' a las ' + now.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}) + ' · S&P 500: ' + sp.toLocaleString('es-ES');
+
+  if (d1 > 0) {
+    el1.textContent = 'Faltan ' + Math.round(d1) + ' puntos';
+    el1.className = 'level-dist dist-ok';
+    p1.style.width = Math.min(100, Math.max(5, (1 - d1/700)*100)).toFixed(0) + '%';
+    c1.className = 'level-card';
+  } else {
+    el1.textContent = '⚠ NIVEL ALCANZADO';
+    el1.className = 'level-dist dist-hit';
+    p1.style.width = '100%';
+    c1.className = 'level-card triggered';
+  }
+
+  if (d2 > 0) {
+    el2.textContent = 'Faltan ' + Math.round(d2) + ' puntos';
+    el2.className = 'level-dist dist-ok';
+    p2.style.width = Math.min(100, Math.max(5, (1 - d2/1000)*100)).toFixed(0) + '%';
+    c2.className = 'level-card';
+  } else {
+    el2.textContent = '⚠ NIVEL ALCANZADO';
+    el2.className = 'level-dist dist-hit';
+    p2.style.width = '100%';
+    c2.className = 'level-card triggered';
+  }
+
+  alertBox.className = 'alert-box';
+  if (sp <= L2) {
+    badge.className = 'status-badge badge-danger';
+    badge.textContent = 'ACTUA AHORA';
+    alertBox.classList.add('danger');
+    alertTitle.textContent = 'Alerta máxima — S&P en zona de oportunidad extrema';
+    alertText.textContent = 'Entra a XTB ahora mismo y adelanta el Tramo 3: añade $5.000 al plan CTR. Esta es la mejor oportunidad de compra del año. No esperes.';
+  } else if (sp <= L1) {
+    badge.className = 'status-badge badge-warn';
+    badge.textContent = 'ACTUA HOY';
+    alertBox.classList.add('warn');
+    alertTitle.textContent = 'Alerta nivel 1 — S&P por debajo de 6.300';
+    alertText.textContent = 'Adelanta el Tramo 2 sin esperar al 30 de abril. Entra a XTB y añade $5.000 al plan CTR inmediatamente.';
+  } else if (sp >= 6700) {
+    badge.className = 'status-badge badge-ok';
+    badge.textContent = 'SIN ACCIÓN';
+    alertBox.classList.add('ok');
+    alertTitle.textContent = 'Mercado estable — sigue el calendario';
+    alertText.textContent = 'No hay niveles de alerta activos. Ejecuta el Tramo 2 el 30 de abril y el Tramo 3 el 30 de mayo según lo planificado. No hagas nada más.';
+  } else {
+    badge.className = 'status-badge badge-wait';
+    badge.textContent = 'VIGILAR';
+    alertTitle.textContent = 'Zona de vigilancia — entre 6.300 y 6.700';
+    alertText.textContent = 'El mercado está corrigiendo pero no ha llegado a los niveles de alerta. Mantén el calendario: Tramo 2 el 30 abril, Tramo 3 el 30 mayo. Revisa cada semana.';
+  }
+}
+
+updateAll();
+</script>
+</body>
+</html>
